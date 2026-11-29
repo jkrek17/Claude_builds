@@ -123,7 +123,8 @@ def context(season: int, data_dir: Path, params: dict | None = None, prior_fn=No
     Training seasons default to ``predict.default_train_seasons``; an explicit
     ``params["train_seasons"]`` is used as given. ``dist_fit`` holds the widths (``dist.fit`` on the
     training seasons' lines) and the shrinkage betas (``dist.fit_shrink`` on ``shrink_history``).
-    With the default prior the fit is cached in ``data_dir/fits/``."""
+    The prior is ``predict.prior_function`` (``params["prior"]``: carryover or CFBD) unless
+    ``prior_fn`` is given; with the default prior the fit is cached in ``data_dir/fits/``."""
     params = dict(params or {})
     train = [int(s) for s in params.get("train_seasons", predict.default_train_seasons(season))]
     need = predict.needed_seasons(season, train)
@@ -131,12 +132,16 @@ def context(season: int, data_dir: Path, params: dict | None = None, prior_fn=No
     path = None
     if prior_fn is None:
         past = tg_all[tg_all["season"] < season].drop(columns=["start_date"])
-        path = Path(data_dir) / "fits" / f"card_{season}_{_fit_key(season, params, train, past)}.json"
+        key_params = dict(params)
+        if params.get("prior") == "cfbd":  # a fit with CFBD inputs differs from its carryover fallback
+            from . import prior as cfbd_prior
+            key_params["cfbd_seasons"] = [s for s in [*train, season]
+                                          if cfbd_prior.raw(s, data_dir).attrs.get("available")]
+        path = Path(data_dir) / "fits" / f"card_{season}_{_fit_key(season, key_params, train, past)}.json"
     if path is not None and path.exists():
         fit = json.loads(path.read_text())
         coef, dist_fit = fit["coef"], fit["dist"]
-        regress = float(params.get("regress", predict.DEFAULT_REGRESS))
-        prior = predict.carryover_prior(season, tg_all, regress, params)
+        prior = predict.prior_function(tg_all, data_dir, params)(season)
     else:
         m = predict.model(season, data_dir, params, prior_fn)
         tg_all, coef = m["tg_all"], m["coef"]

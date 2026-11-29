@@ -349,6 +349,23 @@ def test_context_fits_and_caches_betas(tmp_path, monkeypatch):
     assert list(again["prior"].index) == list(c["prior"].index)
 
 
+def test_context_uses_the_configured_prior_from_the_cache(tmp_path, monkeypatch):
+    tg = make_tg_all([2015, 2016, 2017, 2018])
+    monkeypatch.setattr(predict, "team_games_all", lambda seasons, data_dir: tg[tg["season"].isin(seasons)])
+    params = {"train_seasons": [2016, 2017], "regress": 0.2, "prior": "cfbd"}
+    kinds = []
+    real = predict.prior_function
+
+    def spy(tg_all, data_dir, p=None):
+        kinds.append((p or {}).get("prior"))
+        return real(tg_all, data_dir, p)
+    monkeypatch.setattr(predict, "prior_function", spy)
+    first = card.context(2018, tmp_path, params)
+    again = card.context(2018, tmp_path, params)  # coefficients from the cache, prior rebuilt
+    assert kinds == ["cfbd", "cfbd"]
+    pd.testing.assert_frame_equal(first["prior"], again["prior"])
+
+
 def test_zero_beta_pick_follows_the_model_lean(ctx):
     zero = {**ctx["dist_fit"], "beta_margin": 0.0, "beta_total": 0.0}
     home = card._market(10.0, -3.5, "spread", zero)  # model home by 10 against home -3.5: leans home
@@ -434,6 +451,8 @@ def test_tuned_params_from_summary(tmp_path):
     assert site.tuned_params(path) == site.TUNED_PARAMS  # no file: the packaged copy
     path.write_text(json.dumps({"params": {"prior_games": 8.0, "decay": 1.0, "regress": 0.5}}))
     assert site.tuned_params(path) == {"prior_games": 8.0, "decay": 1.0, "regress": 0.5}
+    path.write_text(json.dumps({"params": {"prior_games": 4.0, "decay": 0.97, "regress": 0.2, "prior": "cfbd"}}))
+    assert site.tuned_params(path) == {"prior_games": 4.0, "decay": 0.97, "regress": 0.2, "prior": "cfbd"}
     shipped = json.loads(site.TUNE_SUMMARY_PATH.read_text())["params"]
     assert site.TUNED_PARAMS == shipped  # the constant mirrors the committed tune
 

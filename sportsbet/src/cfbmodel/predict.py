@@ -477,22 +477,42 @@ def needed_seasons(season: int, train: list[int]) -> list[int]:
     return sorted(s for s in need if s >= FIRST_SEASON)
 
 
+PRIORS = ("carryover", "cfbd")
+
+
+def prior_function(tg_all: pd.DataFrame, data_dir: Path, params: dict | None = None):
+    """The default ``prior_fn`` for a run: ``params["prior"]`` is ``"carryover"`` (the default:
+    ``carryover_prior`` with ``params["regress"]``) or ``"cfbd"`` (``prior.make_prior_fn``: last
+    season, returning production, talent, recruiting, portal and coaching, which falls back to the
+    carryover prior when the CFBD cache is missing)."""
+    params = dict(params or {})
+    kind = params.get("prior", "carryover")
+    if kind == "cfbd":
+        from . import prior
+        return prior.make_prior_fn(tg_all, data_dir, params)
+    if kind != "carryover":
+        raise ValueError(f"prior must be one of {PRIORS}, not {kind!r}")
+    regress = float(params.get("regress", DEFAULT_REGRESS))
+
+    def prior_fn(s):
+        return carryover_prior(s, tg_all, regress, params)
+    return prior_fn
+
+
 def model(season: int, data_dir: Path, params: dict | None = None, prior_fn=None) -> dict:
     """What predicting ``season`` needs, fitted on earlier seasons only.
 
     Returns ``tg_all`` (team games of the season, the training seasons and the seasons before
     each), ``prior_fn`` (season -> preseason prior), ``coef`` (``fit_points`` on the training
     seasons' walks), ``train`` (training seasons) and ``history`` (their concatenated walks).
-    ``params`` and ``prior_fn`` as in ``season``."""
+    ``params`` and ``prior_fn`` as in ``season``; without ``prior_fn`` it is ``prior_function``."""
     params = dict(params or {})
     train = [int(s) for s in params.get("train_seasons", default_train_seasons(season))]
     if any(s >= season for s in train):
         raise ValueError("train_seasons must be earlier than the season predicted")
     tg_all = team_games_all(needed_seasons(season, train), data_dir)
-    regress = float(params.get("regress", DEFAULT_REGRESS))
     if prior_fn is None:
-        def prior_fn(s):
-            return carryover_prior(s, tg_all, regress, params)
+        prior_fn = prior_function(tg_all, data_dir, params)
 
     hist = [walk(s, tg_all, prior_fn(s), params) for s in train]
     hist = [h for h in hist if len(h)]
@@ -555,9 +575,10 @@ def season(season: int, data_dir: Path, params: dict | None = None, prior_fn=Non
     """Walk-forward predictions for every game of ``season`` in the play-by-play.
 
     ``params``: ``prior_games`` and ``decay`` (for ``ratings.as_of``), ``train_seasons`` (default
-    ``default_train_seasons``), ``kind`` (``fit_points``), ``regress`` (carryover prior).
+    ``default_train_seasons``), ``kind`` (``fit_points``), ``regress`` (carryover prior), ``prior``
+    (``"carryover"`` or ``"cfbd"``, see ``prior_function``).
     ``prior_fn(season) -> DataFrame`` gives a season's preseason prior (index team, off_<m>,
-    def_<m>, optional sd_mult); the default is ``carryover_prior``.
+    def_<m>, optional sd_mult); the default is ``prior_function(tg_all, data_dir, params)``.
 
     Only games in the play-by-play are predicted, so a game not yet played is not listed (see
     ``upcoming`` for those). ``home_points`` / ``away_points`` are the real final scores (ESPN's,

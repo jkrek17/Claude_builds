@@ -13,7 +13,9 @@ run). Its shape::
 
 Without the file the page says research only (``status.passed`` null) and no game is flagged as a
 bet. No CollegeFootballData key is needed: games, lines and scores come from ESPN and the
-play-by-play, and the prior is ``predict.carryover_prior``.
+play-by-play. The prior is the tuned one (``params["prior"]``, ``predict.prior_function``): the
+carryover prior, or the CFBD prior, which reads only the CFBD cache and falls back to the carryover
+prior (one log line) when the cache is missing, as in CI without a key.
 
 Each game also carries ``line_seen_at`` (optional in the contract): when the run that saved its
 sportsbook line saw it, before kickoff (``schedule.remember_lines``), or null.
@@ -38,6 +40,7 @@ from . import card, pbp, schedule
 RESULT_PATH = Path(__file__).resolve().parents[2] / "research" / "cfb" / "RESULT.json"
 TUNE_SUMMARY_PATH = Path(__file__).resolve().parents[2] / "research" / "cfb" / "tune_summary.json"
 TUNED_PARAMS = {"prior_games": 4.0, "decay": 1.0, "regress": 0.2}  # mirrors tune_summary.json
+NUMERIC_PARAMS = ("prior_games", "decay", "regress")
 RESEARCH_NOTE = "Research only: the model has not passed its backtest."
 FAILED_NOTE = "Research only: the college model did not pass its backtest, so no pick here is a proven edge."
 PASSED_NOTE = "The college model passed its backtest on held-out seasons. It is still unproven live."
@@ -72,7 +75,12 @@ def tuned_params(path: Path | None = None) -> dict:
         params = json.loads(path.read_text())["params"]
     except (OSError, ValueError, KeyError, TypeError):
         return dict(TUNED_PARAMS)
-    return {k: float(params[k]) for k in TUNED_PARAMS if k in params} or dict(TUNED_PARAMS)
+    out = {k: float(params[k]) for k in NUMERIC_PARAMS if k in params}
+    if not out:
+        return dict(TUNED_PARAMS)
+    if params.get("prior") in ("carryover", "cfbd"):
+        out["prior"] = params["prior"]
+    return out
 
 
 def status(result: dict | None) -> dict:
