@@ -1,32 +1,56 @@
 """Tune the college model on the tune seasons only (2015-2019, 2021-2022). Never touches 2023 on.
 
-Step 1 picks the rating parameters by margin RMSE against results (not by betting return); MAE is
-reported beside it. Step 2 runs the 24 betting configurations (2 markets x 3 edge thresholds x 4
-segments) with those parameters and logs every one.
+Two preseason priors are compared in one run (``--prior both``, the default): the carryover prior
+(last season's ratings times 1 - regress) and the CFBD prior (``cfbmodel.prior``: last season,
+returning production, talent, recruiting, portal and coaching, fitted on earlier seasons only).
+
+For each prior, step 1 picks the rating parameters by margin RMSE against results (not by betting
+return); MAE is reported beside it. The carryover grid is prior_games x decay x regress (18); the
+CFBD grid is prior_games x decay (9) with regress 0.2, which only touches teams without CFBD rows
+and 2015, whose prior has no earlier season to fit on. Step 2 runs the 24 betting configurations
+(2 markets x 3 edge thresholds x 4 segments) with those parameters and logs every one, then the same
+24 at the CFBD opener for 2021-2022 (the seasons with stored openers), with closing-line value from
+open to close in the same book.
+
+Lines: the play-by-play close, else ESPN's, else CFBD's (``cfbmodel.lines``, provider order FanDuel,
+DraftKings, ESPN Bet, Bovada, William Hill, consensus); ESPN's opener and prices only go with its
+close and CFBD's opener only with CFBD's close. CFBD's spread is from the home side like the
+play-by-play's; the agreement on games with both is reported. ``backtest.opener_staleness`` is run
+on the 2021-2022 CFBD openers.
 
 Each tune season's distribution (widths and the shrinkage betas of ``dist.fit_shrink``) is fitted on
 earlier seasons only, 2014 always among them: 2015's on 2014 alone. 2014 has no earlier season, so
 its model numbers come from the points fit on 2014 itself (the fit that predicts 2015); the tune
-seasons' numbers are out of sample. Usage:  python research/cfb/tune.py [DATA_DIR]
+seasons' numbers are out of sample.
+
+Usage:  python research/cfb/tune.py [DATA_DIR] [--prior carryover|cfbd|both]
 """
 from __future__ import annotations
 
+import argparse
 import itertools
 import json
-import sys
+import logging
 import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from cfbmodel import backtest, card, dist, pbp, predict
+from cfbmodel import backtest, dist, lines, pbp, predict
+from cfbmodel import card
 
 FIRST = 2014  # first season with play-by-play: in every season's training, never tuned on
-TUNE =[2015, 2016, 2017, 2018, 2019, 2021, 2022]
-GRID = {"prior_games": [2.0, 4.0, 8.0], "decay": [0.95, 0.97, 1.0], "regress": [0.2, 0.5]}
+TUNE = [2015, 2016, 2017, 2018, 2019, 2021, 2022]
+OPENER_SEASONS = [2021, 2022]  # CFBD stores openers from 2021
+GRIDS = {
+    "carryover": {"prior_games": [2.0, 4.0, 8.0], "decay": [0.95, 0.97, 1.0], "regress": [0.2, 0.5]},
+    "cfbd": {"prior_games": [2.0, 4.0, 8.0], "decay": [0.95, 0.97, 1.0], "regress": [0.2]},
+}
 EDGES = [0.02, 0.05, 0.08]
 OUT = Path(__file__).resolve().parent
+DETAIL = ["spread_open", "total_open", "spread_price_home", "spread_price_away", "total_price_over",
+          "total_price_under"]
 
 
 def games_frame(seasons, data_dir: Path) -> pd.DataFrame:
@@ -63,102 +87,205 @@ def mae(e) -> float:
     return float(np.mean(np.abs(e)))
 
 
-def betting_games(preds: pd.DataFrame, confs: pd.DataFrame) -> pd.DataFrame:
+def betting_games(preds: pd.DataFrame, confs: pd.DataFrame, cf: pd.DataFrame | None = None) -> pd.DataFrame:
+    """FBS vs FBS regular-season games with closing lines: the play-by-play's, else ESPN's, else CFBD's.
+
+    ESPN's opener and prices only go with its close, CFBD's opener only with CFBD's close. ``pbp_spread``
+    keeps the play-by-play spread and ``cfbd_*`` CFBD's line (oriented to the play-by-play home side)."""
     g = preds[(preds.season_type == "regular") & preds.home_fbs & preds.away_fbs].merge(confs, on="game_id")
-    """Closing lines from the play-by-play, else ESPN's; ESPN's opener and prices only go with its close."""
     g = g.rename(columns={"spread": "spread_close", "over_under": "total_close"})
-    detail = ["spread_open", "total_open", "spread_price_home", "spread_price_away",
-              "total_price_over", "total_price_under"]
-    for col in detail:
+    g["pbp_spread"] = g["spread_close"]
+    for col in DETAIL:
         if col not in g:
             g[col] = np.nan
-    for close, espn, cols in (("spread_close", "spread_close_espn", detail[0:1] + detail[2:4]),
-                              ("total_close", "total_close_espn", detail[1:2] + detail[4:6])):
+    g["spread_source"] = np.where(g["spread_close"].notna(), "pbp", None)
+    g["total_source"] = np.where(g["total_close"].notna(), "pbp", None)
+    for close, espn, cols, src in (("spread_close", "spread_close_espn", DETAIL[0:1] + DETAIL[2:4], "spread_source"),
+                                   ("total_close", "total_close_espn", DETAIL[1:2] + DETAIL[4:6], "total_source")):
         if espn not in g:
             continue
         use_espn = g[close].isna() & g[espn].notna()
         same = g[espn].notna() & (g[close] == g[espn])
         g.loc[use_espn, close] = g.loc[use_espn, espn]
+        g.loc[use_espn, src] = "espn"
         g.loc[~(use_espn | same), cols] = np.nan
+    if cf is not None and len(cf):
+        g = pd.concat([g.reset_index(drop=True), lines.attach(g.reset_index(drop=True), cf)], axis=1)
+        for close, open_, src in (("spread_close", "spread_open", "spread_source"),
+                                  ("total_close", "total_open", "total_source")):
+            use = g[close].isna() & g[f"cfbd_{close}"].notna()
+            g.loc[use, close] = g.loc[use, f"cfbd_{close}"]
+            g.loc[use, open_] = g.loc[use, f"cfbd_{open_}"]
+            g.loc[use, src] = "cfbd"
     return g
 
 
-def main(data_dir: Path) -> None:
-    t0 = time.time()
-    confs = games_frame(TUNE, data_dir)
-    log = []
-    best = None
-    for pg, dc, rg in itertools.product(*GRID.values()):
-        params = {"prior_games": pg, "decay": dc, "regress": rg}
-        pr = betting_games(predictions(params, TUNE, data_dir), confs)
+def opener_bets(part: pd.DataFrame, market: str, edge: float, seg: str, fit: dict) -> pd.DataFrame:
+    """Bets at CFBD's opener (at -110: CFBD stores no prices), with closing-line value from that opener
+    to the same book's close (positive = the close moved to the bet's side)."""
+    o = part.copy()
+    for c in DETAIL[2:]:
+        o[c] = np.nan
+    if market == "spread":
+        o["spread_close"], o["spread_open"] = o["cfbd_spread_open"], o["cfbd_spread_close"]
+    else:
+        o["total_close"], o["total_open"] = o["cfbd_total_open"], o["cfbd_total_close"]
+    b = backtest.bets(o[["game_id", "margin", "total"]], o.drop(columns=["margin", "total"]), market, edge, seg, fit)
+    b["clv_points"] = -b["clv_points"]  # bets() measures open - close from the close; here the bet is the open
+    return b
+
+
+def _summ(b: pd.DataFrame) -> dict:
+    s = backtest.summary(b)
+    return {k: s[k] for k in ("n", "win_rate", "roi_110", "clv_mean", "clv_t", "n_clv")}
+
+
+def run(kind: str, data_dir: Path, confs: pd.DataFrame, cf: pd.DataFrame) -> dict:
+    """Step 1 and step 2 for one prior. Returns the summary dict plus the param log and result frames."""
+    log, best = [], None
+    for values in itertools.product(*GRIDS[kind].values()):
+        params = dict(zip(GRIDS[kind], values), prior=kind)
+        pr = betting_games(predictions(params, TUNE, data_dir), confs, cf)
         em = pr.home_points - pr.away_points - pr.margin
         et = pr.home_points + pr.away_points - pr.total
         row = dict(params, margin_rmse=rmse(em), margin_mae=mae(em), total_rmse=rmse(et), total_mae=mae(et),
                    n=len(pr))
         log.append(row)
-        print(params, {k: round(row[k], 3) for k in ("margin_rmse", "margin_mae", "total_rmse", "total_mae")},
+        print(kind, params, {k: round(row[k], 3) for k in ("margin_rmse", "margin_mae", "total_rmse", "total_mae")},
               flush=True)
         if best is None or row["margin_rmse"] < best[0]["margin_rmse"]:
             best = (row, params, pr)
-    pd.DataFrame(log).to_csv(OUT / "tune_params.csv", index=False)
     chosen, params, g = best
-    lm = g.home_points - g.away_points + g.spread_close
-    # model against the line on the same games (those with a closing line)
+    actual_m = g.home_points - g.away_points
+    actual_t = g.home_points + g.away_points
     s, t = g[g.spread_close.notna()], g[g.total_close.notna()]
-    on_line = {"n_spread": len(s),
-               "model_margin_rmse": rmse(s.home_points - s.away_points - s.margin),
-               "line_margin_rmse": rmse(s.home_points - s.away_points + s.spread_close),
-               "model_margin_mae": mae(s.home_points - s.away_points - s.margin),
-               "line_margin_mae": mae(s.home_points - s.away_points + s.spread_close),
-               "n_total": len(t),
-               "model_total_rmse": rmse(t.home_points + t.away_points - t.total),
-               "line_total_rmse": rmse(t.home_points + t.away_points - t.total_close),
-               "model_total_mae": mae(t.home_points + t.away_points - t.total),
-               "line_total_mae": mae(t.home_points + t.away_points - t.total_close)}
-    print("chosen", params, "line margin RMSE", round(rmse(lm), 3), "MAE", round(mae(lm), 3), flush=True)
-    print("on games with a line", {k: round(v, 3) for k, v in on_line.items()}, flush=True)
+    sm, st = s.home_points - s.away_points, t.home_points + t.away_points
+    early = s[s.week <= backtest.EARLY_WEEK]
+    em_ = early.home_points - early.away_points
+    on_line = {"n_spread": len(s), "spread_sources": s.spread_source.value_counts().to_dict(),
+               "model_margin_rmse": rmse(sm - s.margin), "line_margin_rmse": rmse(sm + s.spread_close),
+               "model_margin_mae": mae(sm - s.margin), "line_margin_mae": mae(sm + s.spread_close),
+               "n_total": len(t), "total_sources": t.total_source.value_counts().to_dict(),
+               "model_total_rmse": rmse(st - t.total), "line_total_rmse": rmse(st - t.total_close),
+               "model_total_mae": mae(st - t.total), "line_total_mae": mae(st - t.total_close),
+               "n_early": len(early), "early_model_margin_mae": mae(em_ - early.margin),
+               "early_line_margin_mae": mae(em_ + early.spread_close),
+               "early_model_margin_rmse": rmse(em_ - early.margin),
+               "early_line_margin_rmse": rmse(em_ + early.spread_close)}
+    by_season = {}
+    for season, x in s.groupby("season"):
+        xm = x.home_points - x.away_points
+        by_season[int(season)] = {"n": len(x), "model_mae": mae(xm - x.margin), "line_mae": mae(xm + x.spread_close)}
+    on_line["by_season"] = by_season
+    print(kind, "chosen", params, flush=True)
+    print(kind, "on games with a line", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in on_line.items()
+                                         if k != "by_season"}, flush=True)
 
     cols = ["season", "spread_close", "total_close", "home_points", "away_points", "margin", "total"]
     known = pd.concat([first_season(params, data_dir)[cols], g[cols]], ignore_index=True)
-    rows, betas, probs = [], {}, []
+    rows, open_rows, betas, probs = [], [], {}, []
     for season in TUNE:  # distributions fitted on earlier seasons only, 2014 always among them
         hist = known[known.season < season].dropna(subset=["spread_close", "total_close", "home_points"])
         fit = dist.fit(hist)
         betas[season] = {"beta_margin": fit["beta_margin"], "beta_total": fit["beta_total"],
                          "train_seasons": sorted(int(x) for x in hist.season.unique())}
-        print(season, "betas", round(fit["beta_margin"], 3), round(fit["beta_total"], 3), flush=True)
+        print(kind, season, "betas", round(fit["beta_margin"], 3), round(fit["beta_total"], 3), flush=True)
         part = g[g.season == season]
+        pm = part[["game_id", "margin", "total"]]
+        rest = part.drop(columns=["margin", "total"])
         for market in ("spread", "total"):  # every game's chance on the picked side
-            b = backtest.bets(part[["game_id", "margin", "total"]], part.drop(columns=["margin", "total"]),
-                              market, -1.0, "all", fit)
-            probs.append(b.assign(market=market))
+            probs.append(backtest.bets(pm, rest, market, -1.0, "all", fit).assign(market=market))
         for market, edge, seg in itertools.product(["spread", "total"], EDGES, backtest.SEGMENTS):
             rows.append(dict(season=season, market=market, edge_min=edge, segment=seg,
-                             bets=backtest.bets(part[["game_id", "margin", "total"]], part.drop(columns=["margin", "total"]), market, edge, seg, fit)))
-    results = []
-    for (market, edge, seg), grp in itertools.groupby(
-            sorted(rows, key=lambda r: (r["market"], r["edge_min"], r["segment"])),
-            key=lambda r: (r["market"], r["edge_min"], r["segment"])):
-        b = pd.concat([r["bets"] for r in grp], ignore_index=True)
-        s = backtest.summary(b)
-        results.append(dict(market=market, edge_min=edge, segment=seg, n=s["n"], win_rate=s["win_rate"],
-                            roi_110=s["roi_110"], seasons_positive=sum(1 for x in s["by_season"]
-                                                                       if (x["roi_110"] or -1) > 0)))
-    res = pd.DataFrame(results)
-    res.to_csv(OUT / "tune_results.csv", index=False)
-    print(res.to_string(index=False))
+                             bets=backtest.bets(pm, rest, market, edge, seg, fit)))
+            if season in OPENER_SEASONS and "cfbd_spread_open" in part:
+                open_rows.append(dict(season=season, market=market, edge_min=edge, segment=seg,
+                                      bets=opener_bets(part, market, edge, seg, fit)))
+
+    def table(rs, extra=False):
+        out = []
+        key = lambda r: (r["market"], r["edge_min"], r["segment"])  # noqa: E731
+        for (market, edge, seg), grp in itertools.groupby(sorted(rs, key=key), key=key):
+            b = pd.concat([r["bets"] for r in grp], ignore_index=True)
+            sm_ = backtest.summary(b)
+            row = dict(prior=kind, market=market, edge_min=edge, segment=seg, n=sm_["n"], win_rate=sm_["win_rate"],
+                       roi_110=sm_["roi_110"],
+                       seasons_positive=sum(1 for x in sm_["by_season"] if (x["roi_110"] or -1) > 0),
+                       seasons=len(sm_["by_season"]))
+            if extra:
+                row.update(clv_mean=sm_["clv_mean"], clv_t=sm_["clv_t"], n_clv=sm_["n_clv"])
+            out.append(row)
+        return pd.DataFrame(out)
+    res = table(rows)
+    res_open = table(open_rows, extra=True)
+    print(res.to_string(index=False), flush=True)
+    print(kind, "at the CFBD opener, 2021-2022", flush=True)
+    print(res_open.to_string(index=False), flush=True)
     allp = pd.concat(probs, ignore_index=True)
     chances = {m: {"n": int(len(x)), "share_above_65": float((x.prob > 0.65).mean()),
                    "max": float(x.prob.max()), "hit_rate": float(x.result.mean())}
                for m, x in allp.groupby("market")}
-    print("chances on the picked side", chances, flush=True)
-    json.dump({"params": params, "selected_by": "margin_rmse",
+    summary = {"params": params, "selected_by": "margin_rmse",
                "model_margin_rmse": chosen["margin_rmse"], "model_margin_mae": chosen["margin_mae"],
-               "line_margin_rmse": rmse(lm), "line_margin_mae": mae(lm),
+               "line_margin_rmse": rmse(actual_m + g.spread_close), "line_margin_mae": mae(actual_m + g.spread_close),
                "model_total_rmse": chosen["total_rmse"], "model_total_mae": chosen["total_mae"],
+               "line_total_mae": mae(actual_t - g.total_close),
                "on_line": on_line, "betas": betas, "picked_side_chances": chances,
-               "minutes": round((time.time() - t0) / 60, 1)}, open(OUT / "tune_summary.json", "w"), indent=2)
+               "results_24": res.to_dict(orient="records"), "opener_24_2021_2022": res_open.to_dict(orient="records")}
+    return {"summary": summary, "log": pd.DataFrame(log), "results": res, "opener": res_open, "games": g}
+
+
+def lines_report(g: pd.DataFrame, cf: pd.DataFrame) -> dict:
+    """CFBD vs play-by-play spread agreement and opener staleness on CFBD's 2021-2022 openers."""
+    both = g[g.pbp_spread.notna() & g.cfbd_spread_close.notna()]
+    agree = lines.agreement(both.cfbd_spread_close, both.pbp_spread)
+    agree_flipped = lines.agreement(-both.cfbd_spread_close, both.pbp_spread)
+    by_season = {int(s): lines.agreement(x.cfbd_spread_close, x.pbp_spread) for s, x in both.groupby("season")}
+    o = cf[cf.season.isin(OPENER_SEASONS) & (cf.season_type == "regular")].copy()
+    o = o[o.spread_open.notna() & o.spread_close.notna() & o.home_points.notna()]
+    o = o.rename(columns={"home_team": "home", "away_team": "away"})
+    stale = {"all": backtest.opener_staleness(o), "n_games": int(len(o)),
+             "providers": o.line_provider.value_counts().to_dict()}
+    for s, x in o.groupby("season"):
+        stale[int(s)] = backtest.opener_staleness(x)
+    fbs = o[o.game_id.isin(g.game_id)]
+    stale["fbs_vs_fbs"] = backtest.opener_staleness(fbs)
+    stale["n_fbs_vs_fbs"] = int(len(fbs))
+    move = (o.spread_open - o.spread_close).abs()
+    stale["share_moved"] = float((move > 0).mean())
+    stale["mean_abs_move"] = float(move.mean())
+    return {"agreement_cfbd_vs_pbp": agree, "agreement_if_cfbd_sign_flipped": agree_flipped,
+            "agreement_by_season": by_season, "staleness_t": stale}
+
+
+def main(data_dir: Path, kinds: list[str]) -> None:
+    t0 = time.time()
+    logging.basicConfig(level=logging.WARNING)
+    confs = games_frame(TUNE, data_dir)
+    cf = lines.load(TUNE, data_dir)
+    out, logs, results, opens = {}, [], [], []
+    for kind in kinds:
+        r = run(kind, data_dir, confs, cf)
+        out[kind] = r["summary"]
+        logs.append(r["log"])
+        results.append(r["results"])
+        opens.append(r["opener"])
+        last_games = r["games"]
+    rep = lines_report(last_games, cf)
+    print("lines", json.dumps(rep, indent=1, default=float), flush=True)
+    pd.concat(logs, ignore_index=True).to_csv(OUT / "tune_params.csv", index=False)
+    pd.concat(results, ignore_index=True).to_csv(OUT / "tune_results.csv", index=False)
+    pd.concat(opens, ignore_index=True).to_csv(OUT / "tune_opener_2021_2022.csv", index=False)
+    best = min(out, key=lambda k: out[k]["model_margin_rmse"])
+    summary = {"params": out[best]["params"], "selected_by": "margin_rmse over both priors",
+               "best_prior": best, "priors": out, "lines": rep, "minutes": round((time.time() - t0) / 60, 1)}
+    json.dump(summary, open(OUT / "tune_summary.json", "w"), indent=2, default=float)
+    print("best prior", best, out[best]["params"], "minutes", summary["minutes"], flush=True)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / ".cache" / "cfbmodel")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("data_dir", nargs="?", type=Path, default=Path.home() / ".cache" / "cfbmodel")
+    ap.add_argument("--prior", choices=["carryover", "cfbd", "both"], default="both")
+    a = ap.parse_args()
+    main(a.data_dir, ["carryover", "cfbd"] if a.prior == "both" else [a.prior])
