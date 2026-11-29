@@ -2,112 +2,1637 @@
   "params": {
     "prior_games": 4.0,
     "decay": 1.0,
-    "regress": 0.2
+    "regress": 0.2,
+    "prior": "cfbd"
   },
-  "selected_by": "margin_rmse",
-  "model_margin_rmse": 17.23831110039517,
-  "model_margin_mae": 13.61653083170909,
-  "line_margin_rmse": 15.801899866086682,
-  "line_margin_mae": 12.421539673164009,
-  "model_total_rmse": 17.473478251539177,
-  "model_total_mae": 13.846458172549266,
-  "on_line": {
-    "n_spread": 5079,
-    "model_margin_rmse": 17.24162387177478,
-    "line_margin_rmse": 15.801899866086682,
-    "model_margin_mae": 13.618744409337772,
-    "line_margin_mae": 12.421539673164009,
-    "n_total": 3717,
-    "model_total_rmse": 17.22003410886748,
-    "line_total_rmse": 16.248927449548603,
-    "model_total_mae": 13.662807867670653,
-    "line_total_mae": 12.808851224105462
-  },
-  "betas": {
-    "2015": {
-      "beta_margin": 0.0,
-      "beta_total": 0.6615117082558446,
-      "train_seasons": [
-        2014
+  "selected_by": "margin_rmse over both priors",
+  "best_prior": "cfbd",
+  "priors": {
+    "carryover": {
+      "params": {
+        "prior_games": 4.0,
+        "decay": 1.0,
+        "regress": 0.2,
+        "prior": "carryover"
+      },
+      "selected_by": "margin_rmse",
+      "model_margin_rmse": 17.23831110039517,
+      "model_margin_mae": 13.61653083170909,
+      "line_margin_rmse": 15.800312174081458,
+      "line_margin_mae": 12.419911504424778,
+      "model_total_rmse": 17.473478251539177,
+      "model_total_mae": 13.846458172549266,
+      "line_total_mae": 12.954424778761062,
+      "on_line": {
+        "n_spread": 5085,
+        "spread_sources": {
+          "pbp": 5079,
+          "cfbd": 6
+        },
+        "model_margin_rmse": 17.23831110039517,
+        "line_margin_rmse": 15.800312174081458,
+        "model_margin_mae": 13.61653083170909,
+        "line_margin_mae": 12.419911504424778,
+        "n_total": 5085,
+        "total_sources": {
+          "pbp": 3717,
+          "cfbd": 1368
+        },
+        "model_total_rmse": 17.473478251539177,
+        "line_total_rmse": 16.442459112064636,
+        "model_total_mae": 13.846458172549266,
+        "line_total_mae": 12.954424778761062,
+        "n_early": 1381,
+        "early_model_margin_mae": 14.552717222975856,
+        "early_line_margin_mae": 12.313178855901521,
+        "early_model_margin_rmse": 18.32029766770148,
+        "early_line_margin_rmse": 15.640147979469244,
+        "by_season": {
+          "2015": {
+            "n": 717,
+            "model_mae": 13.760208666392169,
+            "line_mae": 12.556485355648535
+          },
+          "2016": {
+            "n": 706,
+            "model_mae": 14.125718168824049,
+            "line_mae": 13.178470254957507
+          },
+          "2017": {
+            "n": 732,
+            "model_mae": 13.66166457121163,
+            "line_mae": 12.100409836065573
+          },
+          "2018": {
+            "n": 731,
+            "model_mae": 13.339029357287842,
+            "line_mae": 12.391928864569083
+          },
+          "2019": {
+            "n": 733,
+            "model_mae": 13.413396915451607,
+            "line_mae": 12.144952251023192
+          },
+          "2021": {
+            "n": 732,
+            "model_mae": 13.932284956588516,
+            "line_mae": 12.556010928961749
+          },
+          "2022": {
+            "n": 734,
+            "model_mae": 13.105737308848255,
+            "line_mae": 12.042234332425068
+          }
+        }
+      },
+      "betas": {
+        "2015": {
+          "beta_margin": 0.0,
+          "beta_total": 0.6615117082558446,
+          "train_seasons": [
+            2014
+          ]
+        },
+        "2016": {
+          "beta_margin": 0.030785103767752682,
+          "beta_total": 0.11297855038421545,
+          "train_seasons": [
+            2014,
+            2015
+          ]
+        },
+        "2017": {
+          "beta_margin": 0.03554240224814495,
+          "beta_total": 0.11855695652367124,
+          "train_seasons": [
+            2014,
+            2015,
+            2016
+          ]
+        },
+        "2018": {
+          "beta_margin": 0.0,
+          "beta_total": 0.08933736202322486,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017
+          ]
+        },
+        "2019": {
+          "beta_margin": 0.0,
+          "beta_total": 0.07834543948351817,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017,
+            2018
+          ]
+        },
+        "2021": {
+          "beta_margin": 0.0,
+          "beta_total": 0.09234326131771654,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019
+          ]
+        },
+        "2022": {
+          "beta_margin": 0.0,
+          "beta_total": 0.06514919273579385,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2021
+          ]
+        }
+      },
+      "picked_side_chances": {
+        "spread": {
+          "n": 5085,
+          "share_above_65": 0.0,
+          "max": 0.5224826421229869,
+          "hit_rate": 0.48593812776215345
+        },
+        "total": {
+          "n": 5085,
+          "share_above_65": 0.028908554572271386,
+          "max": 0.9087892808531177,
+          "hit_rate": 0.5099403578528827
+        }
+      },
+      "results_24": [
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 620,
+          "win_rate": 0.5040518638573744,
+          "roi_110": -0.03753665689149556,
+          "seasons_positive": 1,
+          "seasons": 6
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 169,
+          "win_rate": 0.5059523809523809,
+          "roi_110": -0.03388918773534154,
+          "seasons_positive": 1,
+          "seasons": 4
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 351,
+          "win_rate": 0.5100286532951289,
+          "roi_110": -0.026159026159026114,
+          "seasons_positive": 2,
+          "seasons": 6
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 269,
+          "win_rate": 0.4962686567164179,
+          "roi_110": -0.052382561676241925,
+          "seasons_positive": 1,
+          "seasons": 3
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 493,
+          "win_rate": 0.4959183673469388,
+          "roi_110": -0.05292273649271617,
+          "seasons_positive": 0,
+          "seasons": 4
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 125,
+          "win_rate": 0.5,
+          "roi_110": -0.045090909090909057,
+          "seasons_positive": 1,
+          "seasons": 3
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 279,
+          "win_rate": 0.5054151624548736,
+          "roi_110": -0.03486477680026063,
+          "seasons_positive": 1,
+          "seasons": 4
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 214,
+          "win_rate": 0.4835680751173709,
+          "roi_110": -0.07646559048428202,
+          "seasons_positive": 1,
+          "seasons": 3
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 419,
+          "win_rate": 0.4855769230769231,
+          "roi_110": -0.07246691256237792,
+          "seasons_positive": 0,
+          "seasons": 3
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 104,
+          "win_rate": 0.46601941747572817,
+          "roi_110": -0.10926573426573423,
+          "seasons_positive": 0,
+          "seasons": 1
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 230,
+          "win_rate": 0.4868421052631579,
+          "roi_110": -0.06996047430830037,
+          "seasons_positive": 0,
+          "seasons": 3
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 189,
+          "win_rate": 0.48404255319148937,
+          "roi_110": -0.07551707551707548,
+          "seasons_positive": 0,
+          "seasons": 2
+        }
+      ],
+      "opener_24_2021_2022": [
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 5,
+          "win_rate": 0.4,
+          "roi_110": -0.23636363636363633,
+          "seasons_positive": 0,
+          "seasons": 2,
+          "clv_mean": 4.5,
+          "clv_t": 1.1223725149024266,
+          "n_clv": 5
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 5,
+          "win_rate": 0.4,
+          "roi_110": -0.23636363636363633,
+          "seasons_positive": 0,
+          "seasons": 2,
+          "clv_mean": 4.5,
+          "clv_t": 1.1223725149024266,
+          "n_clv": 5
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 1,
+          "win_rate": 0.0,
+          "roi_110": -1.0,
+          "seasons_positive": 0,
+          "seasons": 1,
+          "clv_mean": 0.0,
+          "clv_t": NaN,
+          "n_clv": 1
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 1,
+          "win_rate": 0.0,
+          "roi_110": -1.0,
+          "seasons_positive": 0,
+          "seasons": 1,
+          "clv_mean": 0.0,
+          "clv_t": NaN,
+          "n_clv": 1
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "carryover",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        }
       ]
     },
-    "2016": {
-      "beta_margin": 0.0,
-      "beta_total": 0.5424368379055409,
-      "train_seasons": [
-        2014,
-        2015
-      ]
-    },
-    "2017": {
-      "beta_margin": 0.0,
-      "beta_total": 0.5918783602854999,
-      "train_seasons": [
-        2014,
-        2015,
-        2016
-      ]
-    },
-    "2018": {
-      "beta_margin": 0.0,
-      "beta_total": 0.0898916535688743,
-      "train_seasons": [
-        2014,
-        2015,
-        2016,
-        2017
-      ]
-    },
-    "2019": {
-      "beta_margin": 0.0,
-      "beta_total": 0.06643259206759224,
-      "train_seasons": [
-        2014,
-        2015,
-        2016,
-        2017,
-        2018
-      ]
-    },
-    "2021": {
-      "beta_margin": 0.0,
-      "beta_total": 0.09755202333035011,
-      "train_seasons": [
-        2014,
-        2015,
-        2016,
-        2017,
-        2018,
-        2019
-      ]
-    },
-    "2022": {
-      "beta_margin": 0.0,
-      "beta_total": 0.05036075593569243,
-      "train_seasons": [
-        2014,
-        2015,
-        2016,
-        2017,
-        2018,
-        2019,
-        2021
+    "cfbd": {
+      "params": {
+        "prior_games": 4.0,
+        "decay": 1.0,
+        "regress": 0.2,
+        "prior": "cfbd"
+      },
+      "selected_by": "margin_rmse",
+      "model_margin_rmse": 17.118427223612727,
+      "model_margin_mae": 13.515440299548558,
+      "line_margin_rmse": 15.800312174081458,
+      "line_margin_mae": 12.419911504424778,
+      "model_total_rmse": 17.473399353119106,
+      "model_total_mae": 13.824145060464247,
+      "line_total_mae": 12.954424778761062,
+      "on_line": {
+        "n_spread": 5085,
+        "spread_sources": {
+          "pbp": 5079,
+          "cfbd": 6
+        },
+        "model_margin_rmse": 17.118427223612727,
+        "line_margin_rmse": 15.800312174081458,
+        "model_margin_mae": 13.515440299548558,
+        "line_margin_mae": 12.419911504424778,
+        "n_total": 5085,
+        "total_sources": {
+          "pbp": 3717,
+          "cfbd": 1368
+        },
+        "model_total_rmse": 17.473399353119106,
+        "line_total_rmse": 16.442459112064636,
+        "model_total_mae": 13.824145060464247,
+        "line_total_mae": 12.954424778761062,
+        "n_early": 1381,
+        "early_model_margin_mae": 14.394574556512964,
+        "early_line_margin_mae": 12.313178855901521,
+        "early_model_margin_rmse": 18.037633445169302,
+        "early_line_margin_rmse": 15.640147979469244,
+        "by_season": {
+          "2015": {
+            "n": 717,
+            "model_mae": 13.760208666392169,
+            "line_mae": 12.556485355648535
+          },
+          "2016": {
+            "n": 706,
+            "model_mae": 14.21586428233718,
+            "line_mae": 13.178470254957507
+          },
+          "2017": {
+            "n": 732,
+            "model_mae": 13.3899480412957,
+            "line_mae": 12.100409836065573
+          },
+          "2018": {
+            "n": 731,
+            "model_mae": 13.342506592203536,
+            "line_mae": 12.391928864569083
+          },
+          "2019": {
+            "n": 733,
+            "model_mae": 13.303194045757186,
+            "line_mae": 12.144952251023192
+          },
+          "2021": {
+            "n": 732,
+            "model_mae": 13.721273660070175,
+            "line_mae": 12.556010928961749
+          },
+          "2022": {
+            "n": 734,
+            "model_mae": 12.906697937643818,
+            "line_mae": 12.042234332425068
+          }
+        }
+      },
+      "betas": {
+        "2015": {
+          "beta_margin": 0.0,
+          "beta_total": 0.6615117082558446,
+          "train_seasons": [
+            2014
+          ]
+        },
+        "2016": {
+          "beta_margin": 0.030785103767752682,
+          "beta_total": 0.11297855038421545,
+          "train_seasons": [
+            2014,
+            2015
+          ]
+        },
+        "2017": {
+          "beta_margin": 0.038586065020885005,
+          "beta_total": 0.11121847652051967,
+          "train_seasons": [
+            2014,
+            2015,
+            2016
+          ]
+        },
+        "2018": {
+          "beta_margin": 0.0,
+          "beta_total": 0.08398156298543921,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017
+          ]
+        },
+        "2019": {
+          "beta_margin": 0.0,
+          "beta_total": 0.049199426924401476,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017,
+            2018
+          ]
+        },
+        "2021": {
+          "beta_margin": 0.0,
+          "beta_total": 0.07483486797693563,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019
+          ]
+        },
+        "2022": {
+          "beta_margin": 0.0,
+          "beta_total": 0.045484742165238866,
+          "train_seasons": [
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2021
+          ]
+        }
+      },
+      "picked_side_chances": {
+        "spread": {
+          "n": 5085,
+          "share_above_65": 0.0,
+          "max": 0.5212538436196569,
+          "hit_rate": 0.4941743672157493
+        },
+        "total": {
+          "n": 5085,
+          "share_above_65": 0.028908554572271386,
+          "max": 0.9087892808531177,
+          "hit_rate": 0.49960238568588466
+        }
+      },
+      "results_24": [
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 591,
+          "win_rate": 0.5034013605442177,
+          "roi_110": -0.03876326718966309,
+          "seasons_positive": 1,
+          "seasons": 6
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 154,
+          "win_rate": 0.5098039215686274,
+          "roi_110": -0.02656434474616289,
+          "seasons_positive": 2,
+          "seasons": 4
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 337,
+          "win_rate": 0.5104477611940299,
+          "roi_110": -0.02535743188562175,
+          "seasons_positive": 1,
+          "seasons": 6
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 254,
+          "win_rate": 0.49407114624505927,
+          "roi_110": -0.05654974946313525,
+          "seasons_positive": 0,
+          "seasons": 3
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 488,
+          "win_rate": 0.4927835051546392,
+          "roi_110": -0.05886736214605062,
+          "seasons_positive": 0,
+          "seasons": 3
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 121,
+          "win_rate": 0.49166666666666664,
+          "roi_110": -0.060856498873027756,
+          "seasons_positive": 0,
+          "seasons": 2
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 275,
+          "win_rate": 0.5018315018315018,
+          "roi_110": -0.04165289256198343,
+          "seasons_positive": 0,
+          "seasons": 3
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 213,
+          "win_rate": 0.4811320754716981,
+          "roi_110": -0.08109261630388384,
+          "seasons_positive": 0,
+          "seasons": 2
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 417,
+          "win_rate": 0.48792270531400966,
+          "roi_110": -0.06801831262262913,
+          "seasons_positive": 0,
+          "seasons": 2
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 104,
+          "win_rate": 0.46601941747572817,
+          "roi_110": -0.10926573426573423,
+          "seasons_positive": 0,
+          "seasons": 1
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 229,
+          "win_rate": 0.4889867841409692,
+          "roi_110": -0.06589916633584753,
+          "seasons_positive": 0,
+          "seasons": 2
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 188,
+          "win_rate": 0.48663101604278075,
+          "roi_110": -0.0705996131528046,
+          "seasons_positive": 0,
+          "seasons": 1
+        }
+      ],
+      "opener_24_2021_2022": [
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "spread",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "all",
+          "n": 3,
+          "win_rate": 0.3333333333333333,
+          "roi_110": -0.3636363636363636,
+          "seasons_positive": 0,
+          "seasons": 2,
+          "clv_mean": 0.16666666666666666,
+          "clv_t": 1.0,
+          "n_clv": 3
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "g5",
+          "n": 3,
+          "win_rate": 0.3333333333333333,
+          "roi_110": -0.3636363636363636,
+          "seasons_positive": 0,
+          "seasons": 2,
+          "clv_mean": 0.16666666666666666,
+          "clv_t": 1.0,
+          "n_clv": 3
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.02,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.05,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "all",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "early",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "g5",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        },
+        {
+          "prior": "cfbd",
+          "market": "total",
+          "edge_min": 0.08,
+          "segment": "p4",
+          "n": 0,
+          "win_rate": NaN,
+          "roi_110": NaN,
+          "seasons_positive": 0,
+          "seasons": 0,
+          "clv_mean": NaN,
+          "clv_t": NaN,
+          "n_clv": 0
+        }
       ]
     }
   },
-  "picked_side_chances": {
-    "spread": {
+  "lines": {
+    "agreement_cfbd_vs_pbp": {
       "n": 5079,
-      "share_above_65": 0.0,
-      "max": 0.5000000000001577,
-      "hit_rate": 0.48572003218020915
+      "same_sign": 0.9952746603662138,
+      "within_1_5": 0.9964559952746603,
+      "exact": 0.8576491435321913,
+      "mean_abs_diff": 0.09544201614491042,
+      "corr": 0.9994424144019141
     },
-    "total": {
-      "n": 3717,
-      "share_above_65": 0.01775625504439064,
-      "max": 0.850479891652953,
-      "hit_rate": 0.5047670934350313
+    "agreement_if_cfbd_sign_flipped": {
+      "n": 5079,
+      "same_sign": 0.0021657806654853317,
+      "within_1_5": 0.004922228785193936,
+      "exact": 0.0011813349084465446,
+      "mean_abs_diff": 23.586188226028746,
+      "corr": -0.9994424144019141
+    },
+    "agreement_by_season": {
+      "2015": {
+        "n": 717,
+        "same_sign": 1.0,
+        "within_1_5": 1.0,
+        "exact": 0.9902370990237099,
+        "mean_abs_diff": 0.0031380753138075313,
+        "corr": 0.999996993759376
+      },
+      "2016": {
+        "n": 705,
+        "same_sign": 1.0,
+        "within_1_5": 1.0,
+        "exact": 0.9872340425531915,
+        "mean_abs_diff": 0.007446808510638298,
+        "corr": 0.9999857644839371
+      },
+      "2017": {
+        "n": 729,
+        "same_sign": 1.0,
+        "within_1_5": 1.0,
+        "exact": 1.0,
+        "mean_abs_diff": 0.0,
+        "corr": 1.0
+      },
+      "2018": {
+        "n": 730,
+        "same_sign": 1.0,
+        "within_1_5": 1.0,
+        "exact": 0.9643835616438357,
+        "mean_abs_diff": 0.011301369863013699,
+        "corr": 0.9999872903630804
+      },
+      "2019": {
+        "n": 732,
+        "same_sign": 0.9904371584699454,
+        "within_1_5": 0.9959016393442623,
+        "exact": 0.7663934426229508,
+        "mean_abs_diff": 0.15368852459016394,
+        "corr": 0.9997529566033546
+      },
+      "2021": {
+        "n": 732,
+        "same_sign": 0.9877049180327869,
+        "within_1_5": 0.9849726775956285,
+        "exact": 0.6065573770491803,
+        "mean_abs_diff": 0.30601092896174864,
+        "corr": 0.9968578636846174
+      },
+      "2022": {
+        "n": 734,
+        "same_sign": 0.989100817438692,
+        "within_1_5": 0.9945504087193461,
+        "exact": 0.6975476839237057,
+        "mean_abs_diff": 0.18051771117166213,
+        "corr": 0.9996043245923351
+      }
+    },
+    "staleness_t": {
+      "all": 4.71420119828015,
+      "n_games": 1647,
+      "providers": {
+        "Bovada": 1647
+      },
+      "2021": 3.997166459357736,
+      "2022": 2.7464814161503566,
+      "fbs_vs_fbs": 4.679552406204202,
+      "n_fbs_vs_fbs": 1459,
+      "share_moved": 0.8075288403157256,
+      "mean_abs_move": 1.195203400121433
     }
   },
-  "minutes": 12.4
+  "minutes": 20.7
 }
