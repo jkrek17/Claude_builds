@@ -164,14 +164,18 @@ def test_team_without_cfbd_inputs_falls_back_to_carryover(tmp_path):
     np.testing.assert_allclose(p.loc["T09", cols].to_numpy(float), carry.loc["T09", cols].to_numpy(float))
 
 
-def test_missing_cache_falls_back_to_carryover_with_a_log_line(tmp_path, caplog):
+def test_missing_cache_falls_back_to_carryover_with_a_log_line(tmp_path, caplog, monkeypatch):
     tg = make_tg_all(SEASONS)
+    monkeypatch.setenv("CFBD_API_KEY", "set-but-unused")  # even with a key, no API call is made
+    calls = []
+    monkeypatch.setattr(cfbd, "_fetch", lambda endpoint, params: calls.append(endpoint))
     params = {"regress": 0.2, "prior_games": 4.0}
     with caplog.at_level(logging.INFO, logger="cfbmodel.prior"):
         p = prior.make_prior_fn(tg, tmp_path, params)(2017)
     carry = predict.carryover_prior(2017, tg, 0.2, params)
     pd.testing.assert_frame_equal(p[carry.columns], carry, check_names=False)
     assert any("carryover" in r.getMessage() for r in caplog.records)
+    assert calls == []
 
 
 def test_first_season_without_training_uses_carryover(tmp_path):

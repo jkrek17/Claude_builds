@@ -12,8 +12,8 @@ Spreads are from the home side, negative = home favored (CFBD's convention, the 
 play-by-play's ``spread``). CFBD's game ids are ESPN's, so ``attach`` joins on game id and flips the
 sign when CFBD's home team is the other source's away team (neutral sites).
 
-Only cached responses are read (``cfbd.get`` with the ``cli.FETCH_PLAN`` params): with no cache
-and no key a season is left out, with a log line.
+Only cached responses are read (``cfbd.get`` with the ``cli.FETCH_PLAN`` params, on a cache file that
+exists): no API call is made from here; a season not cached is left out, with a log line.
 """
 from __future__ import annotations
 
@@ -77,6 +77,9 @@ def load(seasons, data_dir: Path) -> pd.DataFrame:
     NaN). A season with no cache (and no key) is left out."""
     out = []
     for s in sorted(set(int(s) for s in seasons)):
+        if not cfbd.cache_path("lines", {"year": s}, Path(data_dir)).exists():
+            log.info("CFBD lines for %s not cached (run cfbmodel fetch); left out", s)
+            continue
         try:
             data = cfbd.get("lines", {"year": s}, Path(data_dir))
         except (cfbd.CFBDError, OSError, ValueError) as e:

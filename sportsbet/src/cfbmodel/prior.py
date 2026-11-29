@@ -25,7 +25,9 @@ play-by-play name (CFBD ids are ESPN ids). A team with no CFBD row (returning, t
 keeps its carryover prior row, and so does every team when the CFBD cache is missing and no key is
 set (one log line): the model then runs exactly as with ``predict.carryover_prior``.
 
-Only cached CFBD responses with the ``cli.FETCH_PLAN`` params are read (``cfbd.get``), for 2013 on.
+Only cached CFBD responses with the ``cli.FETCH_PLAN`` params are read (``cfbd.get`` on a cache file
+that exists, for 2013 on): no API call is ever made from here, key or not; ``cfbmodel fetch`` fills
+the cache.
 Never use CFBD's SP+, SRS or Elo fields (the ``coaches`` table carries some): only the coach's id.
 """
 from __future__ import annotations
@@ -73,13 +75,17 @@ def _rating_cols() -> list[str]:
 def load(endpoint: str, season: int, data_dir: Path) -> list | None:
     """The cached CFBD response for ``endpoint`` and ``season`` (FETCH_PLAN params), or None.
 
-    None when the season is before 2013 or the response is neither cached nor fetchable (no key)."""
+    None when the season is before 2013 or the response is not cached: this never calls the API, even
+    with a key set, so a run without the cache (CI) costs no CFBD calls and falls back to carryover."""
     if season < CFBD_FIRST:
         return None
     key = (str(data_dir), endpoint, int(season))
+    params = {**_PLAN[endpoint], "year": int(season)}
+    if key not in _CACHE and not cfbd.cache_path(endpoint, params, Path(data_dir)).exists():
+        _CACHE[key] = None  # cache only: never spend CFBD calls here (``cfbmodel fetch`` fills the cache)
     if key not in _CACHE:
         try:
-            _CACHE[key] = cfbd.get(endpoint, {**_PLAN[endpoint], "year": int(season)}, Path(data_dir))
+            _CACHE[key] = cfbd.get(endpoint, params, Path(data_dir))
         except (cfbd.CFBDError, OSError, ValueError) as e:
             log.debug("CFBD %s %s unavailable: %s", endpoint, season, e)
             _CACHE[key] = None
@@ -343,7 +349,7 @@ def make_prior_fn(tg_all: pd.DataFrame, data_dir: Path, params: dict | None = No
 
     def prior_fn(season: int) -> pd.DataFrame:
         if not raw(season, data_dir).attrs.get("available"):
-            return carryover(season, "no CFBD data cached (and no CFBD_API_KEY)")
+            return carryover(season, "no CFBD data cached (run cfbmodel fetch)")
         train = [t for t in train_seasons_for(season, tg_all) if raw(t, data_dir).attrs.get("available")]
         if not train:
             return carryover(season, "no earlier season to fit the CFBD prior on")
