@@ -125,6 +125,7 @@ function gameCard(g, index) {
     <div class="strip"></div>
     <div class="p-4">
       <div class="flex items-center justify-between eyebrow"><span>${g.final ? "Final" : kickoff(g)}</span>${bet && !g.final ? `<span class="tag cf-bet m-0">Bet</span>` : ""}</div>
+      ${g.note ? `<p class="cf-note">${esc(g.note)}</p>` : ""}
       <div class="matchup">
         ${side(g, "away", !homeLean)}
         <div class="center">${center}</div>
@@ -150,7 +151,7 @@ function renderPicks(data, week) {
   const q = query.trim().toLowerCase();
   const games = all.filter((g) => (filter !== "bets" || g.bet_spread === true || g.bet_total === true)
     && (filter !== "ranked" || RANK[g.home_id] <= 25 || RANK[g.away_id] <= 25)
-    && (!q || `${g.home} ${g.away} ${g.home_conf} ${g.away_conf}`.toLowerCase().includes(q)));
+    && (!q || `${g.home} ${g.away} ${g.home_conf} ${g.away_conf} ${g.note || ""}`.toLowerCase().includes(q)));
   const bets = all.filter((g) => g.bet_spread === true || g.bet_total === true).length;
   const groups = [];
   for (const g of games) {
@@ -284,12 +285,14 @@ function start(data) {
   const weeks = (data.weeks && data.weeks.length ? data.weeks : [...new Set((data.games || []).map((g) => g.week))])
     .filter((w) => w != null).map(Number).sort((a, b) => a - b);
   const select = $("week");
-  select.innerHTML = weeks.map((w) => `<option value="${w}">Week ${w}</option>`).join("");
+  // The postseason is one more "week" with its own name (week_labels, such as {"16": "Bowls"}).
+  const label = (w) => (data.week_labels && data.week_labels[w]) || `Week ${w}`;
+  select.innerHTML = weeks.map((w) => `<option value="${w}">${esc(label(w))}</option>`).join("");
   let current = data.week ?? weeks[weeks.length - 1];
   const show = (week) => {
     current = week;
     select.value = week;
-    $("title").textContent = week == null ? "College" : `Week ${week}`;
+    $("title").textContent = week == null ? "College" : label(week);
     renderPicks(data, week);
   };
   select.addEventListener("change", () => show(select.value));

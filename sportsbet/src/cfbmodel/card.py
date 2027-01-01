@@ -263,18 +263,30 @@ def _bets(frame: pd.DataFrame, rulebook: dict | None, market: str) -> np.ndarray
 
 def week_card(season: int, week: int, data_dir: Path, params: dict | None = None, prior_fn=None,
               rulebook: dict | None = None, ctx: dict | None = None,
-              games: pd.DataFrame | None = None) -> list[dict]:
-    """One dict per game of ``week`` (keys ``GAME_KEYS``, the cfb.json game contract).
+              games: pd.DataFrame | None = None, season_type: int = schedule.REGULAR,
+              page_week: int | None = None) -> list[dict]:
+    """One dict per game of ``week`` (keys ``GAME_KEYS``, the cfb.json game contract, plus ``note``
+    when ESPN names the game, such as a bowl).
 
     ``games`` (default ``schedule.espn_week``) and ``ctx`` (default ``context``) can be passed in to
     reuse them. A finished game with no ESPN line takes the play-by-play closing line, and one with
-    no ESPN score takes the team-games score (``_fill_scores``)."""
+    no ESPN score takes the team-games score (``_fill_scores``).
+
+    The postseason (``season_type`` ``schedule.POSTSEASON``, ESPN's one week of bowls and playoff
+    games) runs from mid-December to late January, so each day's games are rated as of that day's
+    first kickoff rather than the first bowl's, and a playoff game sees the rounds before it.
+    ``page_week`` is the week number the page files the games under (default the games' own)."""
     ctx = ctx or context(season, data_dir, params, prior_fn)
-    g = schedule.espn_week(season, week, data_dir) if games is None else games.copy()
+    g = schedule.espn_week(season, week, data_dir, season_type) if games is None else games.copy()
     if g.empty:
         return []
     g = _fill_scores(g.reset_index(drop=True), ctx["tg_all"], season)
-    preds = predict.upcoming(g, ctx["tg_all"], ctx["prior"], ctx["coef"], ctx["params"], season)
+    if season_type == schedule.POSTSEASON:
+        day = g["start_date"].dt.tz_convert("America/New_York").dt.normalize()
+        g_pred = g.assign(week=(day - day.min()).dt.days.fillna(0).astype(int))
+    else:
+        g_pred = g
+    preds = predict.upcoming(g_pred, ctx["tg_all"], ctx["prior"], ctx["coef"], ctx["params"], season)
     g = g.merge(preds[["game_id", "margin", "total", "home_rated", "away_rated"]], on="game_id", how="left")
     rated = (g["home_rated"].eq(True) & g["away_rated"].eq(True) & g["home_conf"].isin(FBS_CONFS)
              & g["away_conf"].isin(FBS_CONFS)).to_numpy()
@@ -302,8 +314,8 @@ def week_card(season: int, week: int, data_dir: Path, params: dict | None = None
         hs, as_ = (r["home_points"], r["away_points"]) if final else (np.nan, np.nan)
         ats = grade(sp[i]["pick"], (hs - as_) + r["spread_line"]) if final else None
         ou = grade(to[i]["pick"], (hs + as_) - r["total_line"]) if final else None
-        out.append({
-            "game_id": int(r["game_id"]), "week": int(r["week"]),
+        row = {
+            "game_id": int(r["game_id"]), "week": int(page_week if page_week is not None else r["week"]),
             "start": r["start_date"].strftime("%Y-%m-%dT%H:%M:%SZ") if pd.notna(r["start_date"]) else None,
             "home": r["home"], "away": r["away"], "home_id": _int(r["home_id"]), "away_id": _int(r["away_id"]),
             "home_conf": r["home_conf"] if isinstance(r["home_conf"], str) else None,
@@ -318,7 +330,11 @@ def week_card(season: int, week: int, data_dir: Path, params: dict | None = None
             "bet_spread": bool(bet_s[i]), "bet_total": bool(bet_t[i]),
             "final": final, "home_score": _int(hs) if final else None, "away_score": _int(as_) if final else None,
             "ats_hit": ats, "ou_hit": ou,
-        })
+        }
+        note = r.get("note")
+        if isinstance(note, str) and note:
+            row["note"] = note
+        out.append(row)
     return out
 
 
