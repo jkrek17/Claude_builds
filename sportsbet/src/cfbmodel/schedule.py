@@ -55,7 +55,7 @@ CONFERENCES = {
 }
 
 COLUMNS = ["game_id", "season", "week", "season_type", "start_date", "home", "away", "home_id", "away_id",
-           "home_abbr", "away_abbr", "home_conf", "away_conf", "neutral", "completed", "state",
+           "home_abbr", "away_abbr", "home_conf", "away_conf", "neutral", "completed", "state", "note",
            "home_points", "away_points", "spread_line", "total_line", "line_provider", "spread_open",
            "total_open", "spread_price_home", "spread_price_away", "total_price_over", "total_price_under"]
 # Opener and prices beside the close (home perspective spread; American prices; NaN when absent).
@@ -215,6 +215,16 @@ def _score(comp: dict) -> float:
         return np.nan
 
 
+def _note(comp: dict) -> str | None:
+    """The game's headline note, such as a bowl's name ("Ethos Citrus Bowl") or "College Football
+    Playoff Quarterfinal at the Rose Bowl"; None when ESPN gives none."""
+    for n in comp.get("notes") or []:
+        text = str((n or {}).get("headline") or "").strip()
+        if text:
+            return text
+    return None
+
+
 def parse(data: dict, season: int | None = None, week: int | None = None) -> pd.DataFrame:
     """One row per game (``COLUMNS``) from a scoreboard response."""
     s_info = data.get("season") or {}
@@ -232,6 +242,8 @@ def parse(data: dict, season: int | None = None, week: int | None = None) -> pd.
             continue
         h, a = teams["home"], teams["away"]
         ht, at = h.get("team") or {}, a.get("team") or {}
+        if int(ht.get("id") or -1) <= 0 or int(at.get("id") or -1) <= 0:
+            continue  # a playoff game whose teams are not set yet: ESPN lists "TBD" with a negative id
         status = ((comp.get("status") or ev.get("status") or {}).get("type") or {})
         completed = bool(status.get("completed"))
         spread, total, provider = parse_odds(comp, ht.get("abbreviation"), at.get("abbreviation"))
@@ -250,6 +262,7 @@ def parse(data: dict, season: int | None = None, week: int | None = None) -> pd.
             "neutral": bool(comp.get("neutralSite")),
             "completed": completed,
             "state": status.get("state"),
+            "note": _note(comp),
             "home_points": _score(h) if completed else np.nan,
             "away_points": _score(a) if completed else np.nan,
             "spread_line": spread, "total_line": total, "line_provider": provider,
@@ -259,7 +272,7 @@ def parse(data: dict, season: int | None = None, week: int | None = None) -> pd.
     out["start_date"] = pd.to_datetime(out["start_date"], utc=True)
     for c in ("home_points", "away_points", "spread_line", "total_line", *DETAIL):
         out[c] = out[c].astype(float)
-    for c in ("home_conf", "away_conf", "line_provider"):
+    for c in ("home_conf", "away_conf", "line_provider", "note"):
         out[c] = out[c].astype(object).where(out[c].notna(), None)
     out = out.drop_duplicates("game_id")
     return out.sort_values(["start_date", "game_id"], kind="stable").reset_index(drop=True)
@@ -310,7 +323,7 @@ def espn_week(season: int, week: int | None, data_dir: Path, season_type: int = 
     cached = _cache_path(params, data_dir)
     if week is not None and cached.exists():
         try:
-            if _week_ended(json.loads(cached.read_text()), week, pd.Timestamp.now(tz="UTC")):
+            if _week_ended(json.loads(cached.read_text()), week, pd.Timestamp.now(tz="UTC"), season_type):
                 max_age = PAST_MAX_AGE_S  # a finished week no longer changes
         except ValueError:
             pass
@@ -383,10 +396,11 @@ def remember_lines(games: pd.DataFrame, season: int, data_dir: Path) -> pd.DataF
 
 
 def season_info(season: int, data_dir: Path) -> dict:
-    """``{"week": int, "season_type": int, "weeks": [regular-season week numbers]}`` for a season.
+    """``{"week": int, "season_type": int, "weeks": [regular-season week numbers], "postseason": bool}``.
 
     The current season reports ESPN's current week; a finished or postseason season reports its last
-    regular-season week."""
+    regular-season week. ``postseason`` is True once the season's bowls have begun (ESPN's season
+    type is postseason or later, or the season is a past one)."""
     data = scoreboard({}, data_dir)
     league = (data.get("leagues") or [{}])[0]
     league_season = league.get("season") or {}
@@ -402,7 +416,9 @@ def season_info(season: int, data_dir: Path) -> dict:
         week = weeks[0] if weeks else 1  # not started: week 1 is next
     else:
         week = weeks[-1] if weeks else max(number, 1)  # postseason or a finished season
-    return {"week": week, "season_type": stype if year == int(season) else REGULAR, "weeks": weeks}
+    postseason = year > int(season) or (year == int(season) and stype >= POSTSEASON)
+    return {"week": week, "season_type": stype if year == int(season) else REGULAR, "weeks": weeks,
+            "postseason": postseason}
 
 
 def current_week(season: int, data_dir: Path) -> int:

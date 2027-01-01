@@ -36,7 +36,10 @@ def _is_num(x):
 
 def validate_cfb(data: dict) -> None:
     """Raise AssertionError when ``data`` breaks the cfb.json contract."""
-    assert set(data) == {"generated_at", "season", "week", "weeks", "status", "games", "rankings", "backtest"}
+    required = {"generated_at", "season", "week", "weeks", "status", "games", "rankings", "backtest"}
+    assert required <= set(data) <= required | {"week_labels"}
+    for w, label in data.get("week_labels", {}).items():
+        assert int(w) in data["weeks"] and isinstance(label, str) and label
     pd.Timestamp(data["generated_at"])
     assert isinstance(data["season"], int) and isinstance(data["week"], int)
     assert data["weeks"] == sorted(data["weeks"]) and data["week"] in data["weeks"]
@@ -83,6 +86,8 @@ def validate_cfb(data: dict) -> None:
             assert g["pick_spread"] is not None
         for k in ("home_conf", "away_conf", "line_provider"):
             assert g[k] is None or isinstance(g[k], str)
+        if "note" in g:
+            assert isinstance(g["note"], str) and g["note"]
     ranks = [r["rank"] for r in data["rankings"]]
     assert ranks == list(range(1, len(ranks) + 1))
     for r in data["rankings"]:
@@ -549,3 +554,122 @@ def test_site_exits_nonzero_without_writing_when_no_data(tmp_path, monkeypatch, 
     assert cli.main(["site", "--json", str(out), "--season", "2026", "--data-dir", str(tmp_path)]) == 1
     assert json.loads(out.read_text()) == {"old": True}  # the last good file is left alone
     assert "no college data" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------------------------
+# Postseason: bowls and the playoff
+# ---------------------------------------------------------------------------------------------
+
+def _bowl_board(board):
+    """The fixture as ESPN's postseason scoreboard: season type 3, week 1, a Bowls calendar entry and
+    a bowl name on the first game."""
+    b = copy.deepcopy(board)
+    for ev in b["events"]:
+        ev["season"] = {"year": 2026, "type": 3}
+        ev["week"] = {"number": 1}
+    b["events"][0]["competitions"][0]["notes"] = [{"type": "event", "headline": "Ethos Citrus Bowl"}]
+    b["week"] = {"number": 1}
+    b["leagues"][0]["season"]["type"] = {"id": "3", "type": 3, "name": "Postseason"}
+    b["leagues"][0]["calendar"].append({"label": "Postseason", "value": "3", "entries": [
+        {"label": "Bowls", "value": "1", "startDate": "2026-12-13T08:00Z", "endDate": "2027-01-28T07:59Z"}]})
+    return b
+
+
+def test_parse_reads_the_bowl_name(board):
+    g = schedule.parse(_bowl_board(board), 2026, 1)
+    assert g["note"].iloc[0] is None or isinstance(g["note"].iloc[0], str)
+    assert "Ethos Citrus Bowl" in set(g["note"])
+    assert (g["season_type"] == schedule.POSTSEASON).all()
+
+
+def test_parse_skips_playoff_games_with_teams_not_set(board):
+    b = _bowl_board(board)
+    tbd = {"id": "-1", "location": "TBD", "displayName": "TBD", "abbreviation": "TBD"}
+    b["events"][1]["competitions"][0]["competitors"][0]["team"] = tbd
+    g = schedule.parse(b, 2026, 1)
+    assert int(b["events"][1]["id"]) not in set(g["game_id"]) and len(g) == len(b["events"]) - 1
+
+
+def test_season_info_flags_the_postseason(board, tmp_path, monkeypatch):
+    monkeypatch.setattr(schedule, "_fetch", lambda params: _bowl_board(board))
+    info = schedule.season_info(2026, tmp_path)
+    assert info["postseason"] and info["week"] == 15
+    monkeypatch.setattr(schedule, "_fetch", lambda params: board)
+    assert not schedule.season_info(2026, tmp_path.parent / "other")["postseason"]
+
+
+def test_postseason_is_not_cached_as_a_finished_week(board, tmp_path, monkeypatch):
+    """Regular week 1 ended in September; the postseason's week 1 runs to late January, so a cached
+    postseason scoreboard is refreshed like a live week, not kept for a week."""
+    calls = []
+
+    def fake(params):
+        calls.append(params)
+        return _bowl_board(board)
+    monkeypatch.setattr(schedule, "_fetch", fake)
+    schedule.espn_week(2026, 1, tmp_path, schedule.POSTSEASON)
+    path = schedule._cache_path({"dates": 2026, "seasontype": 3, "week": 1}, tmp_path)
+    old = path.stat().st_mtime - 2 * schedule.MAX_AGE_S
+    import os
+    os.utime(path, (old, old))
+    schedule.espn_week(2026, 1, tmp_path, schedule.POSTSEASON)
+    assert len(calls) == 2 and calls[0]["seasontype"] == 3
+
+
+def test_postseason_card_rates_each_day_as_of_its_first_kickoff(ctx, tmp_path, monkeypatch):
+    seen = []
+    real = predict.ratings.as_of
+
+    def spy(tg_all, cutoff, prior, params):
+        seen.append(pd.Timestamp(cutoff))
+        return real(tg_all, cutoff, prior, params)
+    monkeypatch.setattr(predict.ratings, "as_of", spy)
+    games = _games(week=1, start="2018-12-20 17:00")
+    games["season_type"] = schedule.POSTSEASON
+    games.loc[2, "start_date"] = pd.Timestamp("2019-01-07 01:00", tz="UTC")  # a title game, weeks later
+    games["note"] = ["Citrus Bowl", None, "National Championship"]
+    out = card.week_card(2018, 1, tmp_path, ctx=ctx, games=games, season_type=schedule.POSTSEASON, page_week=16)
+    assert seen == [games["start_date"].iloc[0], games["start_date"].iloc[2]]
+    assert [g["week"] for g in out] == [16, 16, 16]
+    assert out[0]["note"] == "Citrus Bowl" and "note" not in out[1]
+    assert not any(g["bet_spread"] or g["bet_total"] for g in out)
+
+
+@pytest.fixture
+def fake_bowls(fake_site, monkeypatch):
+    """fake_site in the postseason: weeks 20-21 played, then ESPN's bowls."""
+    info = {"week": 22, "season_type": 3, "weeks": [19, 20, 21, 22], "postseason": True}
+    monkeypatch.setattr(schedule, "season_info", lambda season, data_dir: info)
+
+    def week(season, w, data_dir, season_type=2):
+        if season_type == schedule.POSTSEASON:
+            g = _games(week=1, completed=False, start="2019-01-01 17:00")
+            g["game_id"] += 500
+            g["season_type"] = schedule.POSTSEASON
+            g["note"] = ["Rose Bowl", "Sugar Bowl", None]
+            return g
+        g = _games(week=w, completed=True)
+        g["game_id"] += 10 * w
+        return g if w != 19 else g.iloc[0:0]
+    monkeypatch.setattr(schedule, "espn_week", week)
+
+
+def test_build_adds_the_bowls_as_the_current_week(fake_bowls, tmp_path, no_network):
+    data = site.build(2018, None, tmp_path, result_path=tmp_path / "missing.json")
+    validate_cfb(data)
+    assert data["weeks"] == [20, 21, 22, 23] and data["week"] == 23
+    assert data["week_labels"] == {"23": "Bowls"}
+    bowls = [g for g in data["games"] if g["week"] == 23]
+    assert len(bowls) == 3 and bowls[0]["note"] == "Rose Bowl"
+    assert any(g["week"] == 20 and g["final"] for g in data["games"])
+
+
+def test_build_for_an_asked_week_leaves_the_bowls_out(fake_bowls, tmp_path, no_network):
+    data = site.build(2018, 21, tmp_path, result_path=tmp_path / "missing.json")
+    validate_cfb(data)
+    assert "week_labels" not in data and data["week"] == 21
+
+
+def test_build_in_season_has_no_week_labels(fake_site, tmp_path, no_network):
+    data = site.build(2018, None, tmp_path, result_path=tmp_path / "missing.json")
+    assert "week_labels" not in data

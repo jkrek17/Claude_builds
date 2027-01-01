@@ -1,7 +1,11 @@
 """The college page's data: ``build`` returns the cfb.json dict (docs/superpowers/plans/cfb-site-json.md).
 
 ``weeks`` holds every regular-season week from week 1 through the current one, and ``games`` every
-game of those weeks, so past weeks show their finals and the model's record.
+game of those weeks, so past weeks show their finals and the model's record. Once the bowls begin
+(``schedule.season_info`` ``postseason``), ESPN's postseason (every bowl and playoff game) is one
+more week, numbered one past the last regular-season week, named in ``week_labels`` (optional,
+``{"16": "Bowls"}``) and made the current week. A game ESPN names (a bowl, a title game) carries
+``note`` (optional).
 
 The backtest verdict comes from ``research/cfb/RESULT.json`` when it exists (written by the scoring
 run). Its shape::
@@ -46,7 +50,8 @@ FAILED_NOTE = "Research only: the college model did not pass its backtest, so no
 PASSED_NOTE = "The college model passed its backtest on held-out seasons. It is still unproven live."
 OFFSEASON_NOTE = ("The {season} season has not started. This is the {last} season's final rankings and the "
                   "model's record. ")
-OPTIONAL_GAME_KEYS = ["line_seen_at"]
+OPTIONAL_GAME_KEYS = ["line_seen_at", "note"]
+BOWLS_LABEL = "Bowls"
 TUNE_SEASONS = "2014-2019, 2021-2022"
 SCORED_SEASONS = "2023-2025"
 
@@ -129,6 +134,7 @@ def build(season: int, week: int | None, data_dir: Path, params: dict | None = N
 
     ``params`` default to ``tuned_params()``."""
     info = schedule.season_info(season, data_dir)
+    explicit = week
     week = int(week if week is not None else info["week"])
     weeks = [w for w in info["weeks"] if w <= week] or [week]
     if week not in weeks:
@@ -141,6 +147,18 @@ def build(season: int, week: int | None, data_dir: Path, params: dict | None = N
     games = []
     for w in sorted(weeks):
         games.extend(card.week_card(season, w, data_dir, rulebook=rules, ctx=ctx))
+    labels = {}
+    if info.get("postseason") and explicit is None:
+        bowls = max([*info["weeks"], *weeks]) + 1
+        post = card.week_card(season, 1, data_dir, rulebook=rules, ctx=ctx, season_type=schedule.POSTSEASON,
+                              page_week=bowls)
+        have = {g["game_id"] for g in games}
+        post = [g for g in post if g["game_id"] not in have]
+        if post:
+            games.extend(post)
+            weeks.append(bowls)
+            week = bowls
+            labels[str(bowls)] = BOWLS_LABEL
     seen = schedule.lines_seen(season, data_dir)
     for g in games:
         own = g.get("line_provider") not in (None, card.PBP_LINE)
@@ -150,6 +168,7 @@ def build(season: int, week: int | None, data_dir: Path, params: dict | None = N
     data = {
         "generated_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
         "season": int(season), "week": week, "weeks": weeks,
+        **({"week_labels": labels} if labels else {}),
         "status": status(result),
         "games": games,
         "rankings": card.rankings(season, data_dir, ctx=ctx),
